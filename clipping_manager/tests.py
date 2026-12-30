@@ -5,12 +5,13 @@ from django.contrib.auth import get_user_model
 from django.contrib.messages.storage.fallback import FallbackStorage
 from django.contrib.sessions.backends.db import SessionStore
 from django.core import mail
+from django.http import Http404
 from django.template.loader import render_to_string
 from django.test import RequestFactory, SimpleTestCase, TestCase
 from django.utils import timezone
 
 from clipping_manager.models import Book, Clipping, DonationConfig, EmailDelivery
-from clipping_manager.views import DeleteAccountView
+from clipping_manager.views import DeleteAccountView, DeleteClipping
 
 
 class RandomClippingMailTemplateTests(SimpleTestCase):
@@ -186,3 +187,35 @@ class DeleteAccountViewTests(TestCase):
         self.assertFalse(Clipping.objects.filter(user_id=user.pk).exists())
         self.assertFalse(EmailDelivery.objects.filter(user_id=user.pk).exists())
         self.assertTrue(Book.objects.filter(user=other_user).exists())
+
+
+class DeleteClippingViewTests(TestCase):
+
+    def setUp(self):
+        self.user = get_user_model().objects.create_user(username='reader', email='reader@example.com')
+        book = Book.objects.create(user=self.user, title='Example Book')
+        self.clipping = Clipping.objects.create(user=self.user, book=book, content='A highlighted passage.')
+        Clipping.objects.create(user=self.user, book=book, content='Another passage.')
+
+    def delete_as(self, user):
+        request = RequestFactory().post(
+            '/delete-clipping/', {'clipping-id': self.clipping.id}, HTTP_REFERER='/browse/',
+        )
+        request.user = user
+        return DeleteClipping.as_view()(request)
+
+    def test_deletes_own_clipping(self):
+        response = self.delete_as(self.user)
+
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(Clipping.with_deleted.get(pk=self.clipping.pk).deleted)
+
+    def test_only_deletes_own_clippings(self):
+        other_user = get_user_model().objects.create_user(username='other', email='other@example.com')
+
+        with self.assertRaises(Http404):
+            self.delete_as(other_user)
+
+        self.clipping.refresh_from_db()
+        self.assertFalse(self.clipping.deleted)
+        self.assertEqual(self.clipping.content, 'A highlighted passage.')
