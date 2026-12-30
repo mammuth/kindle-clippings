@@ -11,7 +11,7 @@ from django.contrib.messages.views import SuccessMessageMixin
 from django.db import models
 from django.db.models import Q, Count
 from django.http import HttpResponse
-from django.shortcuts import redirect
+from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse_lazy
 from django.utils import timezone
 from django.utils.decorators import method_decorator
@@ -95,7 +95,7 @@ class DeleteClipping(View):
 
     def post(self, request):
         clipping_id = int(request.POST['clipping-id'])
-        clipping_to_delete = Clipping.objects.get(id=clipping_id)
+        clipping_to_delete = get_object_or_404(Clipping, id=clipping_id, user=request.user)
         clipping_book = clipping_to_delete.book
         
         clipping_to_delete.soft_delete()

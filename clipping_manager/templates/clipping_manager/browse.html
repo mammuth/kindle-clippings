@@ -73,7 +73,7 @@
     {% include "partials/pagination.html" %}
 
     {% addtoblock "js" %}
-        <script src="{% static 'js/helper-functions.js' %}" onload="highlightClippings('{{contains}}')"></script>
+        <script src="{% static 'js/helper-functions.js' %}" onload="highlightClippings('{{ contains|escapejs }}')"></script>
         <script src="{% static 'js/helper-functions.js' %}" onload="deleteModelControl()"></script>
     {% endaddtoblock %}
 {% endblock %}
