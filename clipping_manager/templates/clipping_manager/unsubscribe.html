@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block content %}
+{% if unsubscribed %}
+<h1>{% trans "Unsubscribed" %}</h1>
+<p>{% trans "You won't receive any more highlights by email." %} <a href="/en/clippings/email-delivery/">{% trans "Change your delivery settings" %}</a></p>
+{% else %}
+<h1>{% trans "Unsubscribe" %}</h1>
+<p>{% trans "Do you want to stop receiving highlights by email?" %}</p>
+<form method="post">
+    <input type="submit" value="{% trans 'Unsubscribe' %}" class="btn btn-primary">
+</form>
+{% endif %}
+{% endblock %}

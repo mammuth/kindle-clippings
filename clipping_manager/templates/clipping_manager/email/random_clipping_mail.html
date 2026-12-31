@@ -1,5 +1,4 @@
-{% load i18n %}
-
+{% load i18n %}<!DOCTYPE html>
 <html lang="en">
 <head>
     <style>
@@ -75,6 +74,7 @@
             <div class="text-secondary">
                 {% trans "You can configure your delivery options on" %} <a
                     href="https://reading-notes.com/">https://reading-notes.com/</a>
+                {% trans "or" %} <a href="{{ unsubscribe_url }}">{% trans "unsubscribe" %}</a>
             </div>
         </footer>
     </div>

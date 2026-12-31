@@ -1,0 +1,9 @@
+{% load i18n %}{% autoescape off %}{% for clipping in clippings %}{{ clipping.content }}
+— {{ clipping.book.title }}
+
+{% endfor %}{% if show_donation_request %}{{ donation_progress_percentage }}% {% trans "of" %} {{ donation_goal_amount }} {% trans "goal" %}
+{% endif %}{% trans "Support the project:" %} https://reading-notes.com/en/support/
+
+{% trans "Configure your delivery options:" %} https://reading-notes.com/en/clippings/email-delivery/
+{% trans "Unsubscribe:" %} {{ unsubscribe_url }}
+{% endautoescape %}

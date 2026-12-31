@@ -12,12 +12,17 @@ from django.core.mail.backends.locmem import EmailBackend
 from django.core.management import call_command
 from django.http import Http404
 from django.template.loader import render_to_string
-from django.test import RequestFactory, SimpleTestCase, TestCase
+from django.test import Client, RequestFactory, SimpleTestCase, TestCase
 from django.utils import timezone
 
 from clipping_manager.models import Book, Clipping, DonationConfig, EmailDelivery
 from clipping_manager.models.email_delivery import MAX_HIGHLIGHTS_PER_MAIL
-from clipping_manager.views import AdminStatisticsView, DailyEmailDeliveryView, DeleteAccountView, DeleteClipping
+from clipping_manager.views import AdminStatisticsView, DailyEmailDeliveryView, DeleteAccountView, DeleteClipping, \
+    UnsubscribeView
+
+
+def html_body(message):
+    return message.alternatives[0][0]
 
 
 class RandomClippingMailTemplateTests(SimpleTestCase):
@@ -126,11 +131,11 @@ class EmailDeliveryDonationTests(TestCase):
         self.assertIsNotNone(delivery.donation_request_last_sent_at)
         self.assertEqual(len(mail.outbox), 1)
         self.assertEqual(mail.outbox[0].subject, 'Your Daily Kindle Highlights')
-        self.assertIn('<p>Help keep the project <em>alive</em>.</p>', mail.outbox[0].body)
-        self.assertIn('<strong style="color: #333333;">65%</strong> of €500 goal', mail.outbox[0].body)
-        self.assertIn('width="65%"', mail.outbox[0].body)
-        self.assertIn('href="https://reading-notes.com/en/support/"', mail.outbox[0].body)
-        self.assertIn('href="https://reading-notes.com/"', mail.outbox[0].body)
+        self.assertIn('<p>Help keep the project <em>alive</em>.</p>', html_body(mail.outbox[0]))
+        self.assertIn('<strong style="color: #333333;">65%</strong> of €500 goal', html_body(mail.outbox[0]))
+        self.assertIn('width="65%"', html_body(mail.outbox[0]))
+        self.assertIn('href="https://reading-notes.com/en/support/"', html_body(mail.outbox[0]))
+        self.assertIn('href="https://reading-notes.com/"', html_body(mail.outbox[0]))
 
     def test_random_highlights_email_omits_donation_before_frequency_is_due(self):
         user = get_user_model().objects.create_user(
@@ -157,9 +162,9 @@ class EmailDeliveryDonationTests(TestCase):
         self.assertTrue(success)
         delivery.refresh_from_db()
         self.assertEqual(delivery.donation_request_last_sent_at, donation_sent_at)
-        self.assertNotIn('Support Kindle Clippings', mail.outbox[0].body)
-        self.assertNotIn('background-color: #FF813F', mail.outbox[0].body)
-        self.assertIn('href="https://reading-notes.com/en/support/"', mail.outbox[0].body)
+        self.assertNotIn('Support Kindle Clippings', html_body(mail.outbox[0]))
+        self.assertNotIn('background-color: #FF813F', html_body(mail.outbox[0]))
+        self.assertIn('href="https://reading-notes.com/en/support/"', html_body(mail.outbox[0]))
 
 
 class EmailDeliveryRunTests(TestCase):
@@ -176,7 +181,7 @@ class EmailDeliveryRunTests(TestCase):
 
         self.assertTrue(delivery.send_random_highlights_per_mail())
 
-        body = mail.outbox[0].body
+        body = html_body(mail.outbox[0])
         self.assertEqual(body.count('class="clipping-content"'), 2)
         self.assertIn('Passage 0.', body)
         self.assertIn('Passage 1.', body)
@@ -186,7 +191,7 @@ class EmailDeliveryRunTests(TestCase):
 
         self.assertTrue(delivery.send_random_highlights_per_mail())
 
-        self.assertEqual(mail.outbox[0].body.count('class="clipping-content"'), MAX_HIGHLIGHTS_PER_MAIL)
+        self.assertEqual(html_body(mail.outbox[0]).count('class="clipping-content"'), MAX_HIGHLIGHTS_PER_MAIL)
 
     def test_no_mail_without_clippings(self):
         delivery = self.create_delivery('reader', clippings=0)
@@ -222,6 +227,60 @@ class EmailDeliveryRunTests(TestCase):
         self.run_with_one_refused_mail(
             lambda: DailyEmailDeliveryView.as_view()(RequestFactory().post('/cron/daily/')),
         )
+
+
+class UnsubscribeTests(TestCase):
+
+    def setUp(self):
+        user = get_user_model().objects.create_user(username='reader', email='reader@example.com')
+        book = Book.objects.create(user=user, title='Q&A')
+        Clipping.objects.create(user=user, book=book, content='"Quoted" & <b>.')
+        self.delivery = EmailDelivery.objects.create(user=user)
+        self.assertTrue(self.delivery.send_random_highlights_per_mail())
+        self.message = mail.outbox[0]
+        self.path = self.delivery.unsubscribe_url.replace('https://reading-notes.com', '')
+
+    def is_active(self):
+        self.delivery.refresh_from_db()
+        return self.delivery.active
+
+    def test_mail_has_text_version_and_unsubscribe_links(self):
+        url = self.delivery.unsubscribe_url
+        raw = self.message.message()
+
+        self.assertEqual(raw['List-Unsubscribe'], f'<{url}>')
+        self.assertEqual(raw['List-Unsubscribe-Post'], 'List-Unsubscribe=One-Click')
+        self.assertTrue(raw['Message-ID'].endswith('@maxi-muth.de>'))
+        self.assertEqual([part.get_content_type() for part in raw.get_payload()], ['text/plain', 'text/html'])
+        self.assertIn('"Quoted" & <b>.\n— Q&A\n', self.message.body)
+        self.assertIn(url, self.message.body)
+        self.assertIn(f'href="{url}"', html_body(self.message))
+        self.assertTrue(html_body(self.message).startswith('<!DOCTYPE html>'))
+
+    def test_opening_the_link_only_asks(self):
+        response = self.client.get(self.path)
+
+        self.assertContains(response, 'Do you want to stop')
+        self.assertTrue(self.is_active())
+
+    def test_one_click_unsubscribe(self):
+        client = Client(enforce_csrf_checks=True)
+        for _ in range(2):
+            response = client.post(self.path, {'List-Unsubscribe': 'One-Click'})
+
+            self.assertContains(response, 'Unsubscribed')
+            self.assertFalse(self.is_active())
+
+    def test_rejects_other_signatures(self):
+        user_id, signature = self.path.strip('/').split('/')[1].split('-')
+        for token in (f'{int(user_id) + 1}-{signature}', f'{user_id}-{signature[:-1]}', f'{user_id}-0'):
+            with self.assertRaises(Http404):
+                UnsubscribeView.as_view()(RequestFactory().post('/unsubscribe/'), token=token)
+        self.assertTrue(self.is_active())
+
+    def test_signature_is_the_same_in_the_rust_server(self):
+        with self.settings(SECRET_KEY='test-secret'):
+            self.assertEqual(EmailDelivery(user_id=42).unsubscribe_url, 'https://reading-notes.com/unsubscribe/42-ac567c238d2082aefeff20e4d7ecf00b94f65c97/')
 
 
 class AdminStatisticsViewTests(TestCase):

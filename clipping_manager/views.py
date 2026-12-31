@@ -11,7 +11,7 @@ from django.contrib.messages.views import SuccessMessageMixin
 from django.core.mail import get_connection
 from django.db import models
 from django.db.models import Q, Count
-from django.http import HttpResponse
+from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse_lazy
 from django.utils import timezone
@@ -292,6 +292,24 @@ class EmailDeliveryView(SuccessMessageMixin, UpdateView):
         
         # Otherwise, handle the normal email settings form
         return super(EmailDeliveryView, self).post(request, *args, **kwargs)
+
+
+@method_decorator(csrf_exempt, name='dispatch')  # Mail providers send the POST, see RFC 8058
+class UnsubscribeView(TemplateView):
+    """Works without signing in. A GET only asks, because mail scanners open links."""
+    template_name = 'clipping_manager/unsubscribe.html'
+
+    def dispatch(self, request, *args, **kwargs):
+        self.delivery = EmailDelivery.for_unsubscribe_token(kwargs['token'])
+        if self.delivery is None:
+            raise Http404
+        return super(UnsubscribeView, self).dispatch(request, *args, **kwargs)
+
+    def post(self, request, *args, **kwargs):
+        self.delivery.active = False
+        self.delivery.save(update_fields=['active'])
+        return self.render_to_response(self.get_context_data(unsubscribed=True))
+
 
 class RandomClippingView(TemplateView):
     template_name = 'clipping_manager/random_clipping.html'

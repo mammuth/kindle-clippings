@@ -1,11 +1,13 @@
 import logging
+from email.utils import make_msgid
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
-from django.core.mail import EmailMessage, send_mail
+from django.core.mail import EmailMultiAlternatives
 from django.db import models
 from django.template.loader import render_to_string
 from django.utils import timezone
+from django.utils.crypto import constant_time_compare, salted_hmac
 from django.utils.translation import ugettext_lazy as _
 
 from clipping_manager.models.clipping import Clipping
@@ -81,6 +83,23 @@ class EmailDelivery(models.Model):
     def __str__(self):
         return f'E-Mail Delivery for {self.user.email} {self.get_interval_display()}'
 
+    @staticmethod
+    def _unsubscribe_signature(user_id):
+        # The Rust server creates the same signatures, so links in old mails keep working there
+        return salted_hmac('clipping_manager.unsubscribe', str(user_id)).hexdigest()
+
+    @property
+    def unsubscribe_url(self):
+        return f'https://reading-notes.com/unsubscribe/{self.user_id}-{self._unsubscribe_signature(self.user_id)}/'
+
+    @classmethod
+    def for_unsubscribe_token(cls, token):
+        """The delivery an unsubscribe link belongs to, or None if the link is invalid"""
+        user_id, _, signature = token.partition('-')
+        if not constant_time_compare(signature, cls._unsubscribe_signature(user_id)):
+            return None
+        return cls.objects.filter(user_id=user_id).first()
+
     def send_random_highlights_per_mail(self, connection=None):
         """Pass a mail connection to reuse it for several deliveries. The caller has to close it."""
         # ToDo: Use external service?
@@ -99,21 +118,30 @@ class EmailDelivery(models.Model):
                     if donation_config else False
                 )
 
-                rendered_highlight_mail = render_to_string('clipping_manager/email/random_clipping_mail.html', {
+                context = {
                     'clippings': random_clipping,
                     'donation_email_content': donation_config.email_content if donation_config else '',
                     'show_donation_request': show_donation_request,
                     'donation_goal_amount': donation_config.goal_amount if donation_config else '',
                     'donation_progress_percentage': donation_config.progress_percentage if donation_config else 0,
-                })
-                msg = EmailMessage(
+                    'unsubscribe_url': self.unsubscribe_url,
+                }
+                msg = EmailMultiAlternatives(
                     _('Your Daily Kindle Highlights'),
-                    rendered_highlight_mail,
+                    render_to_string('clipping_manager/email/random_clipping_mail.txt', context),
                     settings.DEFAULT_FROM_EMAIL,
                     [self.user.email],
                     connection=connection,
+                    headers={
+                        # The default domain is the container's host name
+                        'Message-ID': make_msgid(domain=settings.DEFAULT_FROM_EMAIL.split('@')[-1]),
+                        'List-Unsubscribe': f'<{self.unsubscribe_url}>',
+                        'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
+                    },
                 )
-                msg.content_subtype = 'html'
+                msg.attach_alternative(
+                    render_to_string('clipping_manager/email/random_clipping_mail.html', context), 'text/html',
+                )
                 if connection:
                     connection.open()  # does nothing if it's already open
                 msg.send()
