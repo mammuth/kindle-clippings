@@ -340,7 +340,7 @@ class AdminStatisticsView(TemplateView):
     def get_context_data(self, **kwargs):
         ctx = super(AdminStatisticsView, self).get_context_data(**kwargs)
         ctx['active_user_count'] = User.objects.filter(
-            clippings__created_at__gte=timezone.now() - timedelta(days=183),
+            clippings__created_at__gte=timezone.now() - timedelta(days=365),
         ).distinct().count()
         ctx['user_count_total'] = User.objects.count()
         ctx['books_count'] = Book.objects.count()

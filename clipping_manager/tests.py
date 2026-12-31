@@ -269,12 +269,13 @@ class ActiveUsersTests(TestCase):
         book = Book.objects.create(user=user, title='Example Book')
         return [Clipping.objects.create(user=user, book=book, content=f'Passage {i}.') for i in range(2)]
 
-    def test_counts_users_with_uploads_in_the_last_six_months(self):
+    def test_counts_users_with_uploads_in_the_last_twelve_months(self):
         get_user_model().objects.create_user(username='empty', email='empty@example.com')
-        self.create_user('recent')
+        recent = [clipping.id for clipping in self.create_user('recent')]
+        Clipping.objects.filter(id__in=recent).update(created_at=timezone.now() - timedelta(days=360))
         for clipping in self.create_user('deleted'):
             clipping.soft_delete()  # Still uploaded something
-        for name, created_at in (('old', timezone.now() - timedelta(days=200)), ('unknown', None)):
+        for name, created_at in (('old', timezone.now() - timedelta(days=370)), ('unknown', None)):
             ids = [clipping.id for clipping in self.create_user(name)]
             Clipping.objects.filter(id__in=ids).update(created_at=created_at)
 
