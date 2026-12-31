@@ -33,4 +33,5 @@ data.tar.gz
 .divio
 
 .env-local
+/prod-migration/
 static_collected/
