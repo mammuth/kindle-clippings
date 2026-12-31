@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1>Sign Out</h1>
+<p>Are you sure you want to sign out?</p>
+<form method="post" action="/accounts/logout/">
+    <button type="submit" class="btn btn-primary">Sign Out</button>
+</form>
+{% endblock %}

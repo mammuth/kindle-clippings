@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <style>
+        html, body {
+            width: 100%;
+            max-width: 100%;
+            overflow-x: hidden;
+            margin: 0;
+            padding: 0;
+        }
+        .container {
+            max-width: 100%;
+            width: 500px;
+            margin: 0 auto;
+            padding: 20px 0;
+
+        }
+        .headline {
+            text-align: center;
+        }
+        .clipping-content {
+            text-align: center;
+            font-size: 18px;
+            line-height: 25px;
+            font-style: italic;
+        }
+        .text-secondary {
+            font-size: 16px;
+            color: #7C7C7C;
+        }
+        .clipping-book {
+        }
+    </style>
+    <title>Your Kindle Highlights</title>
+</head>
+<body>
+    <div class="container">
+        {% if donation_above %}{% include "delivery/mail_donation.html" %}{% endif %}
+        <div style="padding-bottom: 32px;">
+            {% for clipping in clippings %}
+                <div style="{% if !loop.last %}margin-bottom: 40px;{% endif %}">
+                    <p class="clipping-content">{{ clipping.content }}</p>
+                    <span class="clipping-book text-secondary">&mdash; {{ clipping.book() }}</span>
+                </div>
+            {% endfor %}
+        </div>
+
+        {% if !donation_above %}{% include "delivery/mail_donation.html" %}{% endif %}
+
+        <footer style="padding-top: 32px; border-top: 1px solid #EFEFEF;">
+            <div class="text-secondary">
+                You can configure your delivery options on <a
+                    href="https://reading-notes.com/">https://reading-notes.com/</a>
+            </div>
+            <div class="text-secondary" style="margin-top: 8px;">
+                <a href="{{ unsubscribe_url }}">Unsubscribe</a>
+            </div>
+        </footer>
+    </div>
+</body>
+</html>

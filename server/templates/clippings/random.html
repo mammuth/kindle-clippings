@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+
+{% block navigation %}{% if !fullscreen %}{{ super() }}{% endif %}{% endblock %}
+
+{% block main %}
+    <div class="row align-items-center new-tab-container">
+        <div class="container">
+            <div class="col p-5 clipping-container">
+                <p class="clipping-content">{{ clipping.content }}</p>
+                <span class="clipping-book text-secondary">&mdash; {{ clipping.book() }}</span>
+            </div>
+        </div>
+    </div>
+    <script>
+        const refresh = parseInt(new URL(window.location.href).searchParams.get("refresh"));
+        if (refresh) {
+            setTimeout(() => window.location.reload(), refresh * 1000);
+        }
+    </script>
+{% endblock %}
+
+{% block footer %}{% if !fullscreen %}{{ super() }}{% endif %}{% endblock %}

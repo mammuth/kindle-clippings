@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+
+{% block content %}
+{% if done %}
+<h1>Unsubscribed</h1>
+<p>You won't receive any more highlights by email. <a href="/en/clippings/email-delivery/">Change your delivery settings</a></p>
+{% else %}
+<h1>Unsubscribe</h1>
+<p>Do you want to stop receiving highlights by email?</p>
+<form method="post">
+    <input type="submit" value="Unsubscribe" class="btn btn-primary">
+</form>
+{% endif %}
+{% endblock %}

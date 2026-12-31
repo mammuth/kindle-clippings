@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+
+{% block content %}
+    <p>Note: The importer expects the quotes to be separated by a <strong>blank line between each quote</strong>!</p>
+
+    <form method="post" enctype="multipart/form-data">
+        <div class="form-group">
+            <label for="id_clippings_file" class="col-form-label">Upload a *.txt file*</label>
+            <div>
+                <input type="file" name="clippings_file" accept="text/plain" required id="id_clippings_file">
+                <small class="form-text text-muted">Individual clippings must have a blank line in between and only contain the clipping text itself (book and author can be specified in the fields below)</small>
+            </div>
+        </div>
+        <div class="form-group">
+            <label for="id_book_title" class="col-form-label">Book title</label>
+            <input type="text" name="book_title" class="form-control" id="id_book_title">
+        </div>
+        <div class="form-group">
+            <label for="id_author" class="col-form-label">Author</label>
+            <input type="text" name="author" class="form-control" id="id_author">
+        </div>
+        <input type="submit" value="Upload" class="btn btn-primary mt-4">
+    </form>
+{% endblock %}

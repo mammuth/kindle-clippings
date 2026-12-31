@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+
+{% block content %}
+    <div class="card">
+        <div class="card-header">
+            <h1>Sign Up</h1>
+        </div>
+        <div class="card-body">
+            <p>Already have an account? Then please <a href="/accounts/login/">sign in</a>.</p>
+
+            <form class="signup" id="signup_form" method="post" action="/accounts/signup/"
+                  onsubmit="window.rybbit && window.rybbit.event('signup')">
+                <div class="form-group">
+                    <label for="id_email" class="col-form-label">E-mail*</label>
+                    <input type="email" name="email" value="{{ email }}" placeholder="E-mail address" autocomplete="username" class="form-control{% if email_error.is_some() %} is-invalid{% endif %}" required id="id_email">
+                    {% if let Some(error) = email_error %}<p class="invalid-feedback"><strong>{{ error }}</strong></p>{% endif %}
+                </div>
+                <div class="form-group">
+                    <label for="id_password1" class="col-form-label">Password*</label>
+                    <input type="password" name="password1" placeholder="Password" autocomplete="new-password" class="form-control{% if password_error.is_some() %} is-invalid{% endif %}" required id="id_password1">
+                    {% if let Some(error) = password_error %}<p class="invalid-feedback"><strong>{{ error }}</strong></p>{% endif %}
+                </div>
+                {% if !next.is_empty() %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+                <button type="submit" class="btn btn-primary">Sign Up &raquo;</button>
+            </form>
+        </div>
+    </div>
+{% endblock %}

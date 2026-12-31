@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row py-3">
+    <div class="col-12 col-md-3 order-md-2">
+        <div class="card">
+            <div class="card-header">
+                <h2>Filters</h2>
+            </div>
+            <div class="card-body">
+                <form method="get">
+                    <div class="form-group">
+                        <label for="id_book" class="col-form-label">Book</label>
+                        <select name="book" class="select form-control" id="id_book">
+                            <option value="">---------</option>
+                            {% for book in books %}
+                            <option value="{{ book.id }}"{% if self.is_selected(book) %} selected{% endif %}>{{ book.title }}{% if !book.author_name.is_empty() %} by {{ book.author_name }}{% endif %}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="id_content" class="col-form-label">Content contains</label>
+                        <input type="text" name="content" value="{{ filter.content }}" class="form-control" id="id_content">
+                    </div>
+                    <input type="submit" class="btn btn-primary" value="Search">
+                    {% if matching != clippings_count %}
+                        <a href="./">Reset filters</a>
+                    {% endif %}
+                </form>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h1>Statistics</h1>
+            </div>
+            <div class="card-body">
+                {% if matching == clippings_count %}
+                    <p>You have {{ clippings_count }} clippings from {{ books_count }} books!</p>
+                {% else %}
+                    <p>{{ matching }} clippings are matching your search</p>
+                {% endif %}
+                <div>
+                    Check out detailed statistics over <a href="/en/clippings/statistics/" class="btn btn-text">here</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h1>Export</h1>
+            </div>
+            <div class="card-body">
+                <p>Export matching clippings as Markdown</p>
+                <a href="/en/clippings/export/?{{ filter.query_string(None) }}" class="btn btn-text">Export ({{ matching }})</a>
+            </div>
+        </div>
+    </div>
+    <div class="col">
+        <div class="card">
+            {% include "clippings/delete_modal.html" %}
+            <div class="card-header">
+                <h1>Your Clippings</h1>
+            </div>
+            <div class="card-body">
+                <div class="clippings-list" data-highlight="{{ filter.content }}">
+                    {% for clipping in clippings %}
+                    <div class="mb-5">
+                        <div class="row">
+                            <div class="col-1 order-2 text-right">
+                                <button class="btn btn-delete js-delete-clipping" data-toggle="modal" data-target="#modal_delete_clipping" data-clipping-id="{{ clipping.id }}" aria-label="Delete">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" class="bi bi-trash justify-self-end" viewBox="0 0 16 16">
+                                        <path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5zm2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5zm3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0V6z"/>
+                                        <path fill-rule="evenodd" d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1v1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4H4.118zM2.5 3V2h11v1h-11z"/>
+                                    </svg>
+                                </button>
+                            </div>
+                            <div class="col-11 order-1">
+                                <p class="clipping-content js-clipping-content"><em>{{ clipping.content }}</em></p>
+                                <span class="text-secondary">&mdash; {{ clipping.book() }}</span>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        {% if pages > 1 %}
+        <ul class="pagination">
+            {% if page > 1 %}
+                <li class="page-item"><a class="page-link" href="{{ self.page_link(page - 1) }}">Previous</a></li>
+            {% endif %}
+            <li class="page-item disabled">
+                <span class="page-link">Page {{ page }} of {{ pages }}</span>
+            </li>
+            {% if page < pages %}
+                <li class="page-item"><a class="page-link" href="{{ self.page_link(page + 1) }}">Next</a></li>
+            {% endif %}
+        </ul>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block js %}
+    <script src="/static/js/helper-functions.js"></script>
+    <script>
+        highlightClippings(document.querySelector('.clippings-list').dataset.highlight);
+        deleteModelControl();
+    </script>
+{% endblock %}

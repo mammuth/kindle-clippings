@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+
+{% block content %}
+    <div class="card">
+        <div class="card-header">
+            <h2>Clipping Statistics</h2>
+        </div>
+        <div class="card-body">
+            {% for group in statistics %}
+                {% if !loop.first %}<div class="my-4"></div>{% endif %}
+                {% for (title, value) in group %}
+                <div class="key-value-pair">
+                    <div class="key">{{ title }}</div>
+                    <div class="value">{{ value }}</div>
+                </div>
+                {% endfor %}
+            {% endfor %}
+        </div>
+    </div>
+{% endblock %}

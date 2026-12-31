@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+
+{% block content %}
+<p class="my-4"><span style="color: #e74c3c;"><strong>Attention</strong></span>: Please select "Daily" interval. Biweekly and Weekly is currently not supported anymore.</p>
+
+<h4>Email Delivery Settings</h4>
+<p class="text-muted">Configure how often you want to receive random highlights by email.</p>
+
+<form method="post">
+    <div class="form-group">
+        <div class="form-check">
+            <label for="id_active" class="form-check-label">
+                <input type="checkbox" name="active" class="form-check-input" id="id_active"{% if settings.active %} checked{% endif %}>
+                Active
+            </label>
+        </div>
+    </div>
+    <div class="form-group">
+        <label for="id_interval" class="col-form-label">Interval*</label>
+        <select name="interval" class="form-control" id="id_interval">
+            {% for (value, label) in [(1, "Daily"), (2, "Bi-weekly"), (3, "Weekly")] %}
+            <option value="{{ value }}"{% if settings.interval == *value %} selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="form-group">
+        <label for="id_number_of_highlights" class="col-form-label">Number of highlights to be sent per mail*</label>
+        <input type="number" name="number_of_highlights" value="{{ settings.number_of_highlights }}" min="0" max="{{ max_highlights }}" class="form-control" required id="id_number_of_highlights">
+    </div>
+    <input type="submit" value="Save Settings" class="btn btn-primary mt-4">
+</form>
+
+{% if !books.is_empty() %}
+<hr class="my-5">
+
+<h4>Books Included in Email Delivery</h4>
+<p class="text-muted">Toggle which books should be included when sending random highlights. Unchecked books will be excluded from your email deliveries.</p>
+
+<form method="post">
+    <div class="book-list">
+        {% for book in books %}
+        <div class="form-check mb-2">
+            <input type="checkbox" name="book_{{ book.id }}" id="id_book_{{ book.id }}"{% if book.include_in_email %} checked{% endif %}>
+            <label class="form-check-label" for="id_book_{{ book.id }}">{{ book.title }}</label>
+        </div>
+        {% endfor %}
+    </div>
+    <input type="hidden" name="save_book_settings" value="1">
+    <input type="submit" value="Save Book Settings" class="btn btn-primary mt-4">
+</form>
+{% endif %}
+{% endblock %}

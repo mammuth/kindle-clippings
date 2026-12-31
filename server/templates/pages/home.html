@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+
+{% block main %}
+<div class="carousel slide">
+    <div class="carousel-inner">
+        <div class="carousel-item active">
+            <img class="d-block w-100" src="/static/img/pages/gmail-iphone-frame-wide-small.png" alt="" >
+        </div>
+    </div>
+</div>
+<div class="container">
+    <div class="m-5">
+        <h1 style="text-align: center;"><em>Reading Notes</em></h1>
+        <h3 style="text-align: center;">A daily random Kindle clipping to your email inbox!</h3>
+        <p> </p>
+        <p style="text-align: center;">Reading Notes is a <strong>free</strong> and <strong>open source</strong> service for getting the most out of your <strong>Kindle Highlights</strong>.</p>
+    </div>
+    <div class="row">
+        <div class="col">
+            <div class="m-4">
+                <p style="text-align: center;"><a href="/accounts/signup/" class="btn btn-success btn-lg">Sign up for free!</a></p>
+                <p style="text-align: center;">(Everything is free - forever!)</p>
+            </div>
+        </div>
+    </div>
+    <div class="p-5">
+        <hr>
+    </div>
+</div>
+<div class="container">
+    <div class="py-5">
+        <div class="row">
+            <div class="col col-12 col-md-7">
+                <h3>Actually use your highlights</h3>
+                <p>Are you highlighting the best parts of your books? We "power readers" all do it, but mostly we don't really know what to do with them after we put in so much effort in creating a huge collection of highlights.</p>
+                <p>Reading Notes aim is to put meaning and usefulness into your clippings!</p>
+                <p>Note: It also works with <em>"documents"</em> and not only <em>"books"</em> in your Kindle library.</p>
+            </div>
+            <div class="col">
+                <img src="/static/img/pages/amazon-kindle-logosvg.png" alt="" class="img-fluid">
+            </div>
+        </div>
+    </div>
+    <div class="pt-5">
+        <hr>
+    </div>
+    <div class="py-5">
+        <div class="row">
+            <div class="col col-12 col-md-5">
+                <img src="/static/img/pages/gmail-phone-cut.png" alt="" class="img-fluid">
+            </div>
+            <div class="col">
+                <div class="py-5">
+                    <h3>Get your highlights directly in your inbox!</h3>
+                    <p>After uploading your Kindle highlights, you can configure daily, bi-weekly or weekly mailings containing a selection of your quotes!</p>
+                    <p>This way it's easy to remember key insights of your favorite books!</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="p-5">
+        <hr>
+    </div>
+    <div class="py-5">
+        <div class="row">
+            <div class="col">
+                <div class="py-5">
+                    <h3>Personal statistics about your clippings and books</h3>
+                    <p>You also think nerdy statistics are Sexy?<br>
+                        Ever wanted to know how many clippings you do per book or which of your books has the most clips?</p>
+                    <p>We've got you covered!</p>
+                </div>
+            </div>
+            <div class="col col-12 col-md-7">
+                <img src="/static/img/pages/clipping-statistics.png" alt="" class="img-fluid">
+            </div>
+        </div>
+    </div>
+    <div class="p-5">
+        <hr>
+    </div>
+    <div class="my-5">
+        <div class="row">
+            <div class="col">
+                <h2 style="text-align: center;">Browser New Tab Page</h2>
+                <p style="text-align: center;">Get a random quote from your favourite books whenever you open a new tab!</p>
+                <img src="/static/img/pages/macbook-design-mockup.png" alt="" class="img-fluid">
+                <p style="text-align: center;"><strong>Tip</strong>: This can also be used on wall-mounted screens, TVs or anything like that!</p>
+                <p style="text-align: center;"> </p>
+                <p style="text-align: center;"> </p>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="jumbotron">
+    <div class="container">
+        <div class="row">
+            <div class="col col-12 col-md-6">
+                <h4>Roadmap</h4>
+                <ul>
+                    <li>Support import from more sources eg. <strong>Instantpaper or RSS feeds</strong></li>
+                    <li><strong>Send</strong> random quotes to a <strong>Slack channel</strong> (soon)</li>
+                    <li><strong>Export</strong> your clippings in various formats (soon)</li>
+                    <li><strong>API</strong> for accessing your clippings from other applications (soon)</li>
+                </ul>
+            </div>
+            <div class="col">
+                <h4>Noteworthy</h4>
+                <ul>
+                    <li>Completely free</li>
+                    <li>Open Source (<a href="https://github.com/mammuth/kindle-clippings" target="_blank">project on GitHub</a>)</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+
+{% block content %}
+    <h3 class="mt-4">Import My Clippings.txt</h3>
+    <p class="mt-4"><strong>Instructions</strong></p>
+    <ol>
+        <li>Connect your Kindle to your computer via the USB port.</li>
+        <li>Click the 'Choose File' button below.</li>
+        <li>Browse to the 'Documents' folder on your Kindle USB Drive.</li>
+        <li>Select 'My Clippings.txt'.</li>
+    </ol>
+
+    <form method="post" enctype="multipart/form-data"
+          onsubmit="window.rybbit && window.rybbit.event('clippings_file_upload')">
+        <div class="form-group">
+            <label for="id_clippings_file" class="col-form-label">Upload My Clippings.txt*</label>
+            <div><input type="file" name="clippings_file" accept="text/plain" required id="id_clippings_file"></div>
+        </div>
+        <input type="submit" value="Upload" class="btn btn-primary mt-4">
+    </form>
+{% endblock %}

@@ -1,0 +1,66 @@
+[package]
+name = "reading-notes"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.94"
+description = "Reading Notes: maintain your Kindle highlights. Rust port of the Django app."
+license = "GPL-3.0-only"
+publish = false
+default-run = "reading-notes"
+
+[dependencies]
+anyhow = "1"
+askama = "0.16"
+axum = { version = "0.8", features = ["multipart", "macros"] }
+axum-extra = { version = "0.12", features = ["cookie"] }
+base64 = "0.23"
+chrono = "0.4"
+clap = { version = "4", features = ["derive", "env"] }
+hmac = "0.13"
+lettre = { version = "0.11", default-features = false, features = ["builder", "smtp-transport", "pool", "hostname", "tokio1-rustls", "ring", "webpki-roots"] }
+md-5 = "0.11"
+mime_guess = "2"
+pbkdf2 = "0.13"
+percent-encoding = "2"
+rand = "0.10"
+regex = "1"
+rust-embed = "8"
+sentry = { version = "0.49", default-features = false, features = ["backtrace", "contexts", "panic", "tracing", "ureq", "rustls"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+time = "0.3"
+serde_urlencoded = "0.7"
+sha1 = "0.11"
+sha2 = "0.11"
+sqlx = { version = "0.9", default-features = false, features = ["runtime-tokio", "tls-rustls-ring-webpki", "postgres", "migrate", "macros", "chrono"] }
+subtle = "2"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "signal", "time"] }
+tower-http = { version = "0.7", features = ["trace", "set-header"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+[dev-dependencies]
+http-body-util = "0.1"
+tower = { version = "0.5", features = ["util"] }
+
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true
+
+# Password hashing is unbearably slow without optimisation
+[profile.dev.package.pbkdf2]
+opt-level = 3
+[profile.dev.package.sha2]
+opt-level = 3
+[profile.dev.package.hmac]
+opt-level = 3
+[profile.dev.package.digest]
+opt-level = 3
+[profile.dev.package.block-buffer]
+opt-level = 3
+[profile.dev.package.hybrid-array]
+opt-level = 3

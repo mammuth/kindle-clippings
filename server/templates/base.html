@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ ctx.title }} - reading-notes.com</title>
+
+    <link href="/static/css/bootstrap.min.css" rel="stylesheet">
+    <link href="/static/css/main.css" rel="stylesheet">
+
+    <link rel="shortcut icon" type="image/x-icon" href="/static/img/favicon.ico">
+    <link rel="apple-touch-icon" sizes="180x180" href="/static/img/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="/static/img/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/static/img/favicon-16x16.png">
+
+    {% block analytics %}
+    <script src="https://rybbit.max-muth.de/api/script.js" data-site-id="cf8fff1379e5" defer></script>
+    {% if let Some(user) = ctx.user %}
+    <script data-user-id="{{ user.id }}" data-email="{{ user.email }}">
+        (function (user) {
+            window.addEventListener("load", function () {
+                if (window.rybbit) window.rybbit.identify(user.userId, { email: user.email });
+            });
+        })(document.currentScript.dataset);
+    </script>
+    {% endif %}
+    {% endblock %}
+  </head>
+  <body>
+    {% block navigation %}
+    <nav class="navbar navbar-expand-md navbar-light">
+        <a class="navbar-brand" href="/">Reading Notes</a>
+        <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+
+        <div class="collapse navbar-collapse" id="navbarSupportedContent">
+            <ul class="navbar-nav mr-auto">
+                <li class="nav-item{% if ctx.is_active(crate::web::Nav::Home) %} active{% endif %}"><a class="nav-link" href="/en/">Home</a></li>
+                <li class="nav-item{% if ctx.is_active(crate::web::Nav::Dashboard) %} active{% endif %}"><a class="nav-link" href="/en/clippings/">Your Dashboard</a></li>
+                {% if ctx.user.is_some() %}
+                <li class="nav-item{% if ctx.is_active(crate::web::Nav::Browse) %} active{% endif %}"><a class="nav-link" href="/en/clippings/browse/">Browse Clippings</a></li>
+                {% endif %}
+                <li class="nav-item{% if ctx.is_active(crate::web::Nav::Contact) %} active{% endif %}"><a class="nav-link" href="/en/contact/">Contact</a></li>
+                <li class="nav-item{% if ctx.is_active(crate::web::Nav::Support) %} active{% endif %}"><a class="nav-link" href="/en/support/">❤️ Support The Project</a></li>
+            </ul>
+            <ul class="nav navbar-nav navbar-right">
+                {% if ctx.user.is_none() %}
+                    <li><a class="btn btn-outline-primary" href="/accounts/signup/">Sign up</a></li>
+                    <li><a class="btn btn-primary ml-1" href="/accounts/login/">Sign in</a></li>
+                {% else %}
+                    <li><a class="btn btn-primary" href="/en/clippings/">Your Dashboard</a></li>
+                {% endif %}
+            </ul>
+        </div>
+    </nav>
+    {% endblock %}
+
+    {% if let Some(message) = ctx.flash %}
+        <div class="messages container py-3">
+            <div class="alert {{ message.class() }}" role="alert">{{ message.text }}</div>
+        </div>
+    {% endif %}
+
+    {% block main %}
+        <div class="container py-3">
+            {% block content %}{% endblock %}
+        </div>
+    {% endblock %}
+
+    {% block footer %}
+        <footer class="pt-4 my-md-5 pt-md-5 border-top">
+            {% include "footer.html" %}
+        </footer>
+    {% endblock %}
+
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.3.1/jquery.min.js"></script>
+    <script src="/static/js/bootstrap.min.js"></script>
+    {% block js %}{% endblock %}
+  </body>
+</html>

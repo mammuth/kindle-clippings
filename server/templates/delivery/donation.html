@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h4>Donation Request</h4>
+<p class="text-muted">Shown in delivery mails.</p>
+
+<form method="post">
+    <div class="form-group">
+        <label for="id_email_content" class="col-form-label">Email content (HTML)</label>
+        <textarea name="email_content" rows="8" class="form-control" id="id_email_content">{{ donation.email_content }}</textarea>
+    </div>
+    <div class="form-group">
+        <label for="id_request_frequency" class="col-form-label">Donation request frequency</label>
+        <select name="request_frequency" class="form-control" id="id_request_frequency">
+            {% for (value, label) in frequencies %}
+            <option value="{{ value }}"{% if donation.request_frequency == *value %} selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="form-group">
+        <label for="id_goal_amount" class="col-form-label">Goal amount</label>
+        <input type="text" name="goal_amount" value="{{ donation.goal_amount }}" maxlength="100" class="form-control" required id="id_goal_amount">
+    </div>
+    <div class="form-group">
+        <label for="id_progress_percentage" class="col-form-label">Progress percentage</label>
+        <input type="number" name="progress_percentage" value="{{ donation.progress_percentage }}" min="0" max="100" class="form-control" required id="id_progress_percentage">
+    </div>
+    <div class="form-group">
+        <label for="id_show_above_percentage" class="col-form-label">Show above percentage</label>
+        <input type="number" name="show_above_percentage" value="{{ donation.show_above_percentage }}" min="0" max="100" class="form-control" required id="id_show_above_percentage">
+        <small class="form-text text-muted">How many percent of the donation requests are shown above the highlights instead of below</small>
+    </div>
+    <input type="submit" value="Save" class="btn btn-primary mt-4">
+</form>
+{% endblock %}

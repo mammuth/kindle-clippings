@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+
+{% block content %}
+    <div class="row">
+        <div class="col-12 col-md-6 mb-6">
+            <div class="card">
+                <div class="card-header">Statistics</div>
+                <div class="card-body">
+                    <div class="d-flex text-center">
+                        <div class="flex-fill">
+                            <h4>{{ totals.users }}</h4>
+                            <span>Total Users</span>
+                        </div>
+
+                        <div class="flex-fill">
+                            <h4>{{ totals.active_users }}</h4>
+                            <span>Active Users <span role="img" title="Uploaded new clippings in the last 12 months" aria-label="Uploaded new clippings in the last 12 months" style="cursor: help;">ⓘ</span></span>
+                        </div>
+
+                        <div class="flex-fill">
+                            <h4>{{ totals.clippings }}</h4>
+                            <span>Clippings</span>
+                        </div>
+
+                        <div class="flex-fill">
+                            <h4>{{ totals.books }}</h4>
+                            <span>Books</span>
+                        </div>
+
+                        <div class="flex-fill">
+                            <h4>{{ totals.deliveries }}</h4>
+                            <span>E-Mail Deliveries</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col">
+            <div class="card">
+                <div class="card-header">
+                    Top Users
+                </div>
+                <div class="card-body">
+                    {% for (email, clippings) in top_users %}
+                        {{ email }}: {{ clippings }}<br>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}

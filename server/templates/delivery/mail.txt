@@ -1,0 +1,11 @@
+{% if donation_above %}{% if let Some(donation) = donation %}{{ donation.progress_percentage }}% of {{ donation.goal_amount }} goal
+{% endif %}Support the project: https://reading-notes.com/en/support/
+
+{% endif %}{% for clipping in clippings %}{{ clipping.content }}
+— {{ clipping.book() }}
+
+{% endfor %}{% if !donation_above %}{% if let Some(donation) = donation %}{{ donation.progress_percentage }}% of {{ donation.goal_amount }} goal
+{% endif %}Support the project: https://reading-notes.com/en/support/
+
+{% endif %}Configure your delivery options: https://reading-notes.com/en/clippings/email-delivery/
+Unsubscribe: {{ unsubscribe_url }}
