@@ -1,4 +1,5 @@
 from datetime import datetime, timedelta
+from importlib import import_module
 from io import StringIO
 from smtplib import SMTPSenderRefused
 from types import SimpleNamespace
@@ -10,6 +11,7 @@ from django.contrib.sessions.backends.db import SessionStore
 from django.core import mail
 from django.core.mail.backends.locmem import EmailBackend
 from django.core.management import call_command
+from django.db import connection
 from django.http import Http404
 from django.template.loader import render_to_string
 from django.test import Client, RequestFactory, SimpleTestCase, TestCase
@@ -258,6 +260,43 @@ class EmailDeliveryRunTests(TestCase):
         self.run_with_one_refused_mail(
             lambda: DailyEmailDeliveryView.as_view()(RequestFactory().post('/cron/daily/')),
         )
+
+
+class ActiveUsersTests(TestCase):
+
+    def create_user(self, name):
+        user = get_user_model().objects.create_user(username=name, email=f'{name}@example.com')
+        book = Book.objects.create(user=user, title='Example Book')
+        return [Clipping.objects.create(user=user, book=book, content=f'Passage {i}.') for i in range(2)]
+
+    def test_counts_users_with_uploads_in_the_last_six_months(self):
+        get_user_model().objects.create_user(username='empty', email='empty@example.com')
+        self.create_user('recent')
+        for clipping in self.create_user('deleted'):
+            clipping.soft_delete()  # Still uploaded something
+        for name, created_at in (('old', timezone.now() - timedelta(days=200)), ('unknown', None)):
+            ids = [clipping.id for clipping in self.create_user(name)]
+            Clipping.objects.filter(id__in=ids).update(created_at=created_at)
+
+        self.assertEqual(AdminStatisticsView().get_context_data()['active_user_count'], 2)
+
+    def test_estimates_dates_of_existing_clippings(self):
+        migration = import_module('clipping_manager.migrations.0018_clipping_created_at')
+        now = timezone.now()
+        joined = {'first': now - timedelta(days=900), 'second': now - timedelta(days=100)}
+        clippings = {name: self.create_user(name) for name in joined}
+        late = Clipping.objects.create(user=clippings['first'][0].user, content='Uploaded later.')
+        for name, date in joined.items():
+            get_user_model().objects.filter(username=name).update(date_joined=date)
+        Clipping.objects.update(created_at=None)
+
+        with connection.cursor() as cursor:
+            cursor.execute(migration.ESTIMATE_RECENT_DATES)
+
+        dates = dict(Clipping.objects.values_list('id', 'created_at'))
+        self.assertEqual([dates[clipping.id] for clipping in clippings['first']], [None, None])
+        self.assertEqual(dates[clippings['second'][0].id], joined['second'])
+        self.assertEqual(dates[late.id], joined['second'])
 
 
 class UnsubscribeTests(TestCase):

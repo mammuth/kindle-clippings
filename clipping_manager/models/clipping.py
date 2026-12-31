@@ -66,6 +66,13 @@ class Clipping(models.Model):
         default = False
     )
 
+    # Estimated for clippings from before the field was added, or empty if they were older than a year
+    created_at = models.DateTimeField(
+        verbose_name=_('Created at'),
+        auto_now_add=True,
+        null=True,
+    )
+
     class Meta:
         verbose_name = _('Clipping')
         verbose_name_plural = _('Clippings')

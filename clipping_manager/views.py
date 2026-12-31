@@ -3,6 +3,7 @@ import statistics
 import traceback
 from codecs import EncodedFile
 from collections import Counter
+from datetime import timedelta
 
 from django.contrib import messages
 from django.contrib.auth import logout
@@ -338,7 +339,9 @@ class AdminStatisticsView(TemplateView):
 
     def get_context_data(self, **kwargs):
         ctx = super(AdminStatisticsView, self).get_context_data(**kwargs)
-        ctx['user_count_with_uploads'] = User.objects.exclude(clippings__isnull=True).count()
+        ctx['active_user_count'] = User.objects.filter(
+            clippings__created_at__gte=timezone.now() - timedelta(days=183),
+        ).distinct().count()
         ctx['user_count_total'] = User.objects.count()
         ctx['books_count'] = Book.objects.count()
         ctx['clippings_count'] = Clipping.objects.count()
