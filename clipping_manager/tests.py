@@ -17,7 +17,7 @@ from django.utils import timezone
 
 from clipping_manager.models import Book, Clipping, DonationConfig, EmailDelivery
 from clipping_manager.models.email_delivery import MAX_HIGHLIGHTS_PER_MAIL
-from clipping_manager.views import DailyEmailDeliveryView, DeleteAccountView, DeleteClipping
+from clipping_manager.views import AdminStatisticsView, DailyEmailDeliveryView, DeleteAccountView, DeleteClipping
 
 
 class RandomClippingMailTemplateTests(SimpleTestCase):
@@ -222,6 +222,25 @@ class EmailDeliveryRunTests(TestCase):
         self.run_with_one_refused_mail(
             lambda: DailyEmailDeliveryView.as_view()(RequestFactory().post('/cron/daily/')),
         )
+
+
+class AdminStatisticsViewTests(TestCase):
+
+    def create_delivery(self, name, clippings=2, active=True, include_in_email=True):
+        user = get_user_model().objects.create_user(username=name, email=f'{name}@example.com')
+        book = Book.objects.create(user=user, title='Example Book', include_in_email=include_in_email)
+        EmailDelivery.objects.create(user=user, active=active)
+        return [Clipping.objects.create(user=user, book=book, content=f'Passage {i}.') for i in range(clippings)]
+
+    def test_counts_only_deliveries_with_something_to_send(self):
+        self.create_delivery('counted')
+        self.create_delivery('empty', clippings=0)
+        self.create_delivery('inactive', active=False)
+        self.create_delivery('excluded', include_in_email=False)
+        for clipping in self.create_delivery('deleted'):
+            clipping.soft_delete()
+
+        self.assertEqual(AdminStatisticsView().get_context_data()['email_deliveries_count'], 1)
 
 
 class DeleteAccountViewTests(TestCase):

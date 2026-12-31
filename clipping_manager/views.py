@@ -324,7 +324,9 @@ class AdminStatisticsView(TemplateView):
         ctx['user_count_total'] = User.objects.count()
         ctx['books_count'] = Book.objects.count()
         ctx['clippings_count'] = Clipping.objects.count()
-        ctx['email_deliveries_count'] = EmailDelivery.objects.filter(active=True).count()
+        # Opening the settings page activates the delivery, even for users with nothing to send
+        users_with_highlights = Clipping.objects.filter(book__include_in_email=True).values('user')
+        ctx['email_deliveries_count'] = EmailDelivery.objects.filter(active=True, user__in=users_with_highlights).count()
 
         user_clippings_counts = User.objects.exclude(clippings__isnull=True).values('email').annotate(Count('clippings')).order_by('-clippings__count')
         ctx['user_clippings_tuple'] = user_clippings_counts[:30]
