@@ -1,17 +1,23 @@
 from datetime import datetime, timedelta
+from io import StringIO
+from smtplib import SMTPSenderRefused
 from types import SimpleNamespace
+from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.contrib.messages.storage.fallback import FallbackStorage
 from django.contrib.sessions.backends.db import SessionStore
 from django.core import mail
+from django.core.mail.backends.locmem import EmailBackend
+from django.core.management import call_command
 from django.http import Http404
 from django.template.loader import render_to_string
 from django.test import RequestFactory, SimpleTestCase, TestCase
 from django.utils import timezone
 
 from clipping_manager.models import Book, Clipping, DonationConfig, EmailDelivery
-from clipping_manager.views import DeleteAccountView, DeleteClipping
+from clipping_manager.models.email_delivery import MAX_HIGHLIGHTS_PER_MAIL
+from clipping_manager.views import DailyEmailDeliveryView, DeleteAccountView, DeleteClipping
 
 
 class RandomClippingMailTemplateTests(SimpleTestCase):
@@ -154,6 +160,68 @@ class EmailDeliveryDonationTests(TestCase):
         self.assertNotIn('Support Kindle Clippings', mail.outbox[0].body)
         self.assertNotIn('background-color: #FF813F', mail.outbox[0].body)
         self.assertIn('href="https://reading-notes.com/en/support/"', mail.outbox[0].body)
+
+
+class EmailDeliveryRunTests(TestCase):
+
+    def create_delivery(self, name, clippings=1, **kwargs):
+        user = get_user_model().objects.create_user(username=name, email=f'{name}@example.com')
+        book = Book.objects.create(user=user, title='Example Book')
+        for i in range(clippings):
+            Clipping.objects.create(user=user, book=book, content=f'Passage {i}.')
+        return EmailDelivery.objects.create(user=user, **kwargs)
+
+    def test_highlights_are_not_repeated(self):
+        delivery = self.create_delivery('reader', clippings=2, number_of_highlights=500)
+
+        self.assertTrue(delivery.send_random_highlights_per_mail())
+
+        body = mail.outbox[0].body
+        self.assertEqual(body.count('class="clipping-content"'), 2)
+        self.assertIn('Passage 0.', body)
+        self.assertIn('Passage 1.', body)
+
+    def test_highlights_per_mail_are_capped(self):
+        delivery = self.create_delivery('reader', clippings=MAX_HIGHLIGHTS_PER_MAIL + 5, number_of_highlights=10000)
+
+        self.assertTrue(delivery.send_random_highlights_per_mail())
+
+        self.assertEqual(mail.outbox[0].body.count('class="clipping-content"'), MAX_HIGHLIGHTS_PER_MAIL)
+
+    def test_no_mail_without_clippings(self):
+        delivery = self.create_delivery('reader', clippings=0)
+
+        self.assertFalse(delivery.send_random_highlights_per_mail())
+        self.assertEqual(mail.outbox, [])
+
+    def run_with_one_refused_mail(self, run):
+        for name in ('first', 'refused', 'last'):
+            self.create_delivery(name)
+        send_messages = EmailBackend.send_messages
+
+        def refuse_one(backend, messages):
+            if messages[0].to == ['refused@example.com']:
+                raise SMTPSenderRefused(552, b'Message size exceeds fixed limit', 'sender@example.com')
+            return send_messages(backend, messages)
+
+        with patch.object(EmailBackend, 'send_messages', refuse_one), \
+                patch.object(EmailBackend, 'close') as close:
+            run()
+
+        self.assertCountEqual(
+            [message.to for message in mail.outbox], [['first@example.com'], ['last@example.com']],
+        )
+        self.assertIsNone(EmailDelivery.objects.get(user__username='refused').last_delivery)
+        # After the refused mail, and at the end
+        self.assertEqual(close.call_count, 2)
+
+    def test_command_continues_after_a_refused_mail(self):
+        self.run_with_one_refused_mail(lambda: call_command('daily_email_deliveries', stdout=StringIO()))
+
+    def test_view_continues_after_a_refused_mail(self):
+        self.run_with_one_refused_mail(
+            lambda: DailyEmailDeliveryView.as_view()(RequestFactory().post('/cron/daily/')),
+        )
 
 
 class DeleteAccountViewTests(TestCase):

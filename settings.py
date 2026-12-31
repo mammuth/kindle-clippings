@@ -55,6 +55,7 @@ SESSION_COOKIE_AGE = 14515200  # 6 months
 
 # Email Backend are automatically configured via the EMAIL_URL environment variable
 DEFAULT_FROM_EMAIL = 'kindle-clippings@maxi-muth.de'
+EMAIL_TIMEOUT = 30  # seconds. Without it, a stuck SMTP connection blocks all following deliveries
 
 CRISPY_TEMPLATE_PACK = 'bootstrap4'
 

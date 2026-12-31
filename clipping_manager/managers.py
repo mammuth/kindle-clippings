@@ -10,16 +10,13 @@ class ClippingQuerySet(models.QuerySet):
         return self.filter(user=user)
 
     def random(self, limit=None):
+        """A single random clipping, or a list of up to `limit` different ones"""
+        if limit is not None:
+            return list(self.order_by('?')[:limit or 1])
+
         count = self.aggregate(count=Count('id'))['count']
         try:
-            clippings = []
-            for i in range(0, limit or 1):
-                random_index = randint(0, count - 1)
-                clippings.append(self.all()[random_index])
-                i += 1
-            if limit is None:
-                return clippings[0]  # return single item
-            return clippings  # return list
+            return self.all()[randint(0, count - 1)]
         except ValueError:
             return self.none()
 

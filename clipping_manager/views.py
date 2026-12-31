@@ -8,6 +8,7 @@ from django.contrib import messages
 from django.contrib.auth import logout
 from django.contrib.auth.models import User
 from django.contrib.messages.views import SuccessMessageMixin
+from django.core.mail import get_connection
 from django.db import models
 from django.db.models import Q, Count
 from django.http import HttpResponse
@@ -24,7 +25,7 @@ from clipping_manager.clipping_parser import kindle_clipping_parser, plaintext_p
 from clipping_manager.filters import ClippingFilter
 from clipping_manager.forms import UploadKindleClippingsForm, UploadTextClippings, BookEmailInclusionForm
 from clipping_manager.models import Clipping, Book, MyClippingsFile
-from clipping_manager.models.email_delivery import EmailDelivery
+from clipping_manager.models.email_delivery import EmailDelivery, close_mail_connection
 
 logger = logging.getLogger(__name__)
 
@@ -409,11 +410,13 @@ class AbstractSendEmailDeliveriesView(View):
     # ToDo: We should add some kind of authorization here
     def post(self, request, *args, **kwargs):
         qs = self.get_queryset()
+        connection = get_connection()
         successful_messages = 0
         for delivery in qs:
-            success = delivery.send_random_highlights_per_mail()
+            success = delivery.send_random_highlights_per_mail(connection)
             if success:
                 successful_messages += 1
+        close_mail_connection(connection)
 
         response_text = f'Sent {successful_messages} mails.'
         return HttpResponse(content=response_text.encode('utf-8'))

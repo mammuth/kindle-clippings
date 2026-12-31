@@ -13,6 +13,15 @@ from clipping_manager.models.donation_config import DonationConfig
 
 logger = logging.getLogger(__name__)
 
+MAX_HIGHLIGHTS_PER_MAIL = 50
+
+
+def close_mail_connection(connection):
+    try:
+        connection.close()
+    except Exception as e:
+        logger.warning(f'Error closing the mail connection: {repr(e)}')
+
 
 class EmailDelivery(models.Model):
     user = models.OneToOneField(
@@ -72,12 +81,14 @@ class EmailDelivery(models.Model):
     def __str__(self):
         return f'E-Mail Delivery for {self.user.email} {self.get_interval_display()}'
 
-    def send_random_highlights_per_mail(self):
-        # ToDo: Use shared email connection
+    def send_random_highlights_per_mail(self, connection=None):
+        """Pass a mail connection to reuse it for several deliveries. The caller has to close it."""
         # ToDo: Use external service?
         if self.user.email:
             try:
-                random_clipping = Clipping.objects.for_user(self.user).for_email_delivery().random(limit=self.number_of_highlights)
+                random_clipping = Clipping.objects.for_user(self.user).for_email_delivery().select_related('book').random(
+                    limit=min(self.number_of_highlights, MAX_HIGHLIGHTS_PER_MAIL),
+                )
 
                 if not random_clipping:
                     return False
@@ -100,11 +111,17 @@ class EmailDelivery(models.Model):
                     rendered_highlight_mail,
                     settings.DEFAULT_FROM_EMAIL,
                     [self.user.email],
+                    connection=connection,
                 )
                 msg.content_subtype = 'html'
+                if connection:
+                    connection.open()  # does nothing if it's already open
                 msg.send()
             except Exception as e:
                 logger.error(f'Error sending highlights per mail. Exception:\n{repr(e)}')
+                if connection:
+                    # It may be unusable now. The next delivery opens a new one.
+                    close_mail_connection(connection)
                 return False
             else:
                 # Update last_delivery flag on model instance
