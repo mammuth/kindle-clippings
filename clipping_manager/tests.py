@@ -167,6 +167,37 @@ class EmailDeliveryDonationTests(TestCase):
         self.assertIn('href="https://reading-notes.com/en/support/"', html_body(mail.outbox[0]))
 
 
+class DonationPositionTests(TestCase):
+
+    def test_share_of_requests_above_the_highlights(self):
+        config = DonationConfig(show_above_percentage=30)
+        with patch('clipping_manager.models.donation_config.randrange', side_effect=range(100)):
+            self.assertEqual(sum(config.should_show_above() for _ in range(100)), 30)
+
+    def test_percentage_is_limited(self):
+        DonationConfig.objects.create(show_above_percentage=120)
+        self.assertEqual(DonationConfig.current().show_above_percentage, 100)
+
+    def test_position_in_the_mail(self):
+        user = get_user_model().objects.create_user(username='reader', email='reader@example.com')
+        book = Book.objects.create(user=user, title='Example Book')
+        Clipping.objects.create(user=user, book=book, content='A highlighted passage.')
+        delivery = EmailDelivery.objects.create(user=user)
+
+        for percentage, frequency, is_above in (
+            (100, DonationConfig.FREQUENCY_EVERY_EMAIL, True),
+            (0, DonationConfig.FREQUENCY_EVERY_EMAIL, False),
+            (100, DonationConfig.FREQUENCY_NEVER, False),  # Only the button is shown, always below
+        ):
+            DonationConfig(goal_amount='€500', request_frequency=frequency, show_above_percentage=percentage).save()
+            self.assertTrue(delivery.send_random_highlights_per_mail())
+            message = mail.outbox[-1]
+            for body in (message.body, html_body(message)):
+                self.assertEqual(body.count('/en/support/'), 1)
+                self.assertEqual('€500' in body, frequency != DonationConfig.FREQUENCY_NEVER)
+                self.assertEqual(body.index('/en/support/') < body.index('A highlighted passage.'), is_above)
+
+
 class EmailDeliveryRunTests(TestCase):
 
     def create_delivery(self, name, clippings=1, **kwargs):

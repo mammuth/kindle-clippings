@@ -122,6 +122,7 @@ class EmailDelivery(models.Model):
                     'clippings': random_clipping,
                     'donation_email_content': donation_config.email_content if donation_config else '',
                     'show_donation_request': show_donation_request,
+                    'show_donation_above': show_donation_request and donation_config.should_show_above(),
                     'donation_goal_amount': donation_config.goal_amount if donation_config else '',
                     'donation_progress_percentage': donation_config.progress_percentage if donation_config else 0,
                     'unsubscribe_url': self.unsubscribe_url,

@@ -1,5 +1,6 @@
 from calendar import monthrange
 from datetime import timedelta
+from random import randrange
 
 from django.db import models
 from django.utils import timezone
@@ -48,6 +49,13 @@ class DonationConfig(models.Model):
         default=0,
     )
 
+    show_above_percentage = models.PositiveSmallIntegerField(
+        verbose_name=_('Show above percentage'),
+        help_text=_('How many percent of the donation requests are shown above the highlights instead of below'),
+        blank=False,
+        default=0,
+    )
+
     class Meta:
         verbose_name = 'Donation configuration'
         verbose_name_plural = 'Donation configuration'
@@ -55,6 +63,7 @@ class DonationConfig(models.Model):
     def save(self, *args, **kwargs):
         self.pk = self.SINGLETON_ID
         self.progress_percentage = max(0, min(int(self.progress_percentage or 0), 100))
+        self.show_above_percentage = max(0, min(int(self.show_above_percentage or 0), 100))
         super(DonationConfig, self).save(*args, **kwargs)
 
     @classmethod
@@ -75,6 +84,9 @@ class DonationConfig(models.Model):
         month = last_sent_at.month % 12 + 1
         day = min(last_sent_at.day, monthrange(year, month)[1])
         return now >= last_sent_at.replace(year=year, month=month, day=day)
+
+    def should_show_above(self):
+        return randrange(100) < self.show_above_percentage
 
     def __str__(self):
         return 'Donation configuration'

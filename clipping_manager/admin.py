@@ -33,7 +33,7 @@ class EmailDeliveryAdmin(admin.ModelAdmin):
 
 @admin.register(DonationConfig)
 class DonationConfigAdmin(admin.ModelAdmin):
-    list_display = ('request_frequency', 'goal_amount', 'progress_percentage', )
+    list_display = ('request_frequency', 'goal_amount', 'progress_percentage', 'show_above_percentage', )
 
 @admin.register(MyClippingsFile)
 class MyClippingsFileAdmin(admin.ModelAdmin):
